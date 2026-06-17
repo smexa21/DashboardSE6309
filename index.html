@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Executive Dashboard: Montoring Lapangan SE 2026 BPS TABALONG</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #fcfcfc; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #fdba74; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #f97316; }
+        
+        .glass-panel { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+        .loading-overlay { display: none; position: fixed; inset: 0; background: rgba(255,255,255,0.85); z-index: 100; justify-content: center; align-items: center; backdrop-filter: blur(4px); }
+        .is-loading .loading-overlay { display: flex; }
+    </style>
+</head>
+<body class="text-gray-800 min-h-screen flex flex-col bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] bg-fixed">
+
+    <div id="appContainer" class="flex-1 flex flex-col">
+        <!-- Global Loading Overlay -->
+        <div class="loading-overlay">
+            <div class="flex flex-col items-center bg-white p-8 rounded-2xl shadow-2xl border border-orange-100">
+                <div class="animate-spin rounded-full h-14 w-14 border-t-4 border-b-4 border-orange-600 mb-4"></div>
+                <span class="text-lg font-bold text-gray-800 tracking-tight">Sinkronisasi Data...</span>
+                <span class="text-sm text-gray-500 mt-1">Now Loading</span>
+            </div>
+        </div>
+
+        <!-- Premium Navbar -->
+        <nav class="glass-panel border-b border-gray-200 sticky top-0 z-50 shadow-sm">
+            <div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 flex justify-between h-20 items-center">
+                <div class="flex items-center gap-4">
+                    <div class="p-2.5 bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl text-white shadow-lg shadow-orange-500/40 transform transition hover:scale-105">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 002 2h2a2 2 0 002-2"></path></svg>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-extrabold text-gray-900 tracking-tight">Montoring Lapangan Sensus Ekonomi 2026</h1>
+                        <p class="text-xs font-bold text-orange-600 tracking-widest uppercase mt-0.5">Progress Harian vs Server Fasih</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-5">
+                    <div class="text-right hidden md:block">
+                        <p class="text-xs text-gray-500 font-medium">Status Koneksi</p>
+                        <p class="text-sm font-bold text-green-600 flex items-center gap-1 justify-end">
+                            <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span> Terhubung API
+                        </p>
+                    </div>
+                    <button onclick="fetchData()" class="bg-gray-900 hover:bg-orange-600 text-white font-semibold text-sm px-5 py-2.5 rounded-xl transition-all duration-300 shadow-md flex items-center gap-2 group">
+                        <svg class="w-4 h-4 group-hover:rotate-180 transition-transform duration-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.253 8H18"></path></svg>
+                        Refresh
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <main class="flex-1 max-w-[1400px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            
+            <!-- Filter Command Center -->
+            <div class="bg-white p-5 rounded-2xl border border-gray-100 mb-8 shadow-sm relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-1 h-full bg-orange-500"></div>
+                <div class="flex flex-wrap gap-4 items-end justify-between">
+                    <div class="flex flex-wrap gap-3 w-full xl:w-auto flex-1">
+                        <!-- Filter Kecamatan -->
+                        <div class="flex-1 min-w-[140px]">
+                            <label class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2 block">Kecamatan</label>
+                            <select id="filterKecamatan" onchange="onKecamatanChange()" class="bg-gray-50 border border-gray-200 text-gray-900 text-sm font-semibold rounded-xl focus:ring-2 focus:ring-orange-500 block w-full p-2.5">
+                                <option value="ALL">Semua Kecamatan</option>
+                            </select>
+                        </div>
+                        <!-- Filter Desa -->
+                        <div class="flex-1 min-w-[140px]">
+                            <label class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2 block">Desa</label>
+                            <select id="filterDesa" onchange="onDesaChange()" class="bg-gray-50 border border-gray-200 text-gray-900 text-sm font-semibold rounded-xl focus:ring-2 focus:ring-orange-500 block w-full p-2.5 disabled:opacity-50" disabled>
+                                <option value="ALL">Semua Desa</option>
+                            </select>
+                        </div>
+                        <!-- Filter SLS -->
+                        <div class="flex-1 min-w-[140px]">
+                            <label class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2 block">SLS / RT</label>
+                            <select id="filterSLS" onchange="applyFilters()" class="bg-gray-50 border border-gray-200 text-gray-900 text-sm font-semibold rounded-xl focus:ring-2 focus:ring-orange-500 block w-full p-2.5 disabled:opacity-50" disabled>
+                                <option value="ALL">Semua SLS</option>
+                            </select>
+                        </div>
+                        <!-- Filter PML -->
+                        <div class="flex-1 min-w-[140px]">
+                            <label class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2 block">Nama PML</label>
+                            <select id="filterPML" onchange="applyFilters()" class="bg-gray-50 border border-gray-200 text-gray-900 text-sm font-semibold rounded-xl focus:ring-2 focus:ring-orange-500 block w-full p-2.5">
+                                <option value="ALL">Semua PML</option>
+                            </select>
+                        </div>
+                        <!-- Filter Status -->
+                        <div class="flex-1 min-w-[160px]">
+                            <label class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2 block">Kondisi Data</label>
+                            <select id="filterStatus" onchange="applyFilters()" class="bg-orange-50 border border-orange-200 text-orange-900 text-sm font-bold rounded-xl focus:ring-2 focus:ring-orange-500 block w-full p-2.5 cursor-pointer">
+                                <option value="ALL">Tampilkan Semua</option>
+                                <option value="SELISIH">⚠️ Hanya Wilayah Selisih</option>
+                                <option value="SINKRON">✅ Sudah Sinkron (Cocok)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard Metric Cards (3 Columns) -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
+                <!-- Manual -->
+                <div class="bg-gradient-to-br from-white to-gray-50 p-6 rounded-2xl border border-gray-100 shadow-sm relative overflow-hidden">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-wider text-gray-400">Total Progress</p>
+                            <p class="text-[11px] text-gray-400 mt-0.5">Laporan Manual (Sheet)</p>
+                        </div>
+                        <span class="p-2 bg-orange-50 text-orange-600 rounded-lg"><svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path></svg></span>
+                    </div>
+                    <div class="flex items-end gap-3">
+                        <h3 class="text-5xl font-extrabold text-gray-800 tracking-tight" id="kpiManualKel">0</h3>
+                        <p class="text-sm font-bold text-gray-400 mb-2">Kel</p>
+                    </div>
+                    <div class="mt-4 pt-4 border-t border-gray-100 flex justify-between items-center">
+                        <span class="text-xs font-semibold text-gray-500">Sektor Usaha:</span>
+                        <span class="text-sm font-bold text-gray-800" id="kpiManualUsa">0</span>
+                    </div>
+                </div>
+
+                <!-- Fasih -->
+                <div class="bg-gradient-to-br from-blue-50 to-white p-6 rounded-2xl border border-blue-100 shadow-sm relative overflow-hidden">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-wider text-blue-600">Total Server Fasih</p>
+                            <p class="text-[11px] text-blue-400 mt-0.5">Telah Masuk ke Database</p>
+                        </div>
+                        <span class="p-2 bg-blue-100 text-blue-600 rounded-lg"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"></path></svg></span>
+                    </div>
+                    <div class="flex items-end gap-3">
+                        <h3 class="text-5xl font-extrabold text-blue-700 tracking-tight" id="kpiFasihKel">0</h3>
+                        <p class="text-sm font-bold text-blue-400 mb-2">Kel</p>
+                    </div>
+                    <div class="mt-4 pt-4 border-t border-blue-100/50 flex justify-between items-center">
+                        <span class="text-xs font-semibold text-blue-500">Sektor Usaha:</span>
+                        <span class="text-sm font-bold text-blue-700" id="kpiFasihUsa">0</span>
+                    </div>
+                </div>
+
+                <!-- Selisih Keluarga -->
+                <div class="bg-gradient-to-br from-orange-500 to-orange-600 p-6 rounded-2xl border border-orange-600 shadow-md shadow-orange-500/20 text-white relative overflow-hidden">
+                    <div class="absolute -right-4 -top-4 opacity-10">
+                        <svg class="w-32 h-32" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M3 3a1 1 0 000 2v8a2 2 0 002 2h2.586l-1.293 1.293a1 1 0 101.414 1.414L10 15.414l2.293 2.293a1 1 0 001.414-1.414L12.414 15H15a2 2 0 002-2V5a1 1 0 100-2H3zm11 4a1 1 0 10-2 0v4a1 1 0 102 0V7zm-3 1a1 1 0 10-2 0v3a1 1 0 102 0V8zM8 9a1 1 0 00-2 0v2a1 1 0 102 0V9z" clip-rule="evenodd"></path></svg>
+                    </div>
+                    <div class="flex justify-between items-start mb-4 relative z-10">
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-wider text-orange-100">Deviasi (Selisih) Data</p>
+                            <p class="text-[11px] text-orange-200 mt-0.5">Total Keluarga yang belum sinkron</p>
+                        </div>
+                    </div>
+                    <div class="flex items-end gap-2 relative z-10">
+                        <h3 class="text-5xl font-extrabold tracking-tight" id="kpiDiffKel">0</h3>
+                    </div>
+                    <div class="mt-4 pt-4 border-t border-orange-400/30 flex justify-between items-center relative z-10">
+                        <span class="text-xs font-medium text-orange-100">Evaluasi tabel di bawah untuk cek Plus/Minus</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chart Section -->
+            <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm mb-8">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <h4 class="text-lg font-bold text-gray-900 tracking-tight">Tren Perbandingan Sektor Keluarga</h4>
+                        <p class="text-xs font-medium text-gray-500 mt-1" id="chartSubtitle">Agregasi per Kecamatan (Pilih filter untuk membedah lebih dalam)</p>
+                    </div>
+                    <div class="hidden sm:flex items-center gap-4 text-xs font-bold">
+                        <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-orange-500"></span> Progress Manual</div>
+                        <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-blue-600"></span> Server Fasih</div>
+                    </div>
+                </div>
+                <div class="h-80 relative w-full">
+                    <canvas id="barChartComparison"></canvas>
+                </div>
+            </div>
+
+            <!-- Legenda Penjelasan Selisih -->
+            <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm mb-4 flex flex-wrap items-center gap-6">
+                <div class="text-sm font-bold text-gray-800">Panduan Warna Selisih:</div>
+                <div class="flex items-center gap-2">
+                    <span class="bg-amber-100 text-amber-700 font-extrabold px-2 py-0.5 rounded text-xs">+ Plus</span>
+                    <span class="text-xs text-gray-600 font-medium">Data <b>Manual</b> lebih besar <br/>(Sinyal susah / belum klik upload di Fasih)</span>
+                </div>
+                <div class="w-px h-8 bg-gray-200 hidden md:block"></div>
+                <div class="flex items-center gap-2">
+                    <span class="bg-red-100 text-red-700 font-extrabold px-2 py-0.5 rounded text-xs">- Minus</span>
+                    <span class="text-xs text-gray-600 font-medium">Data <b>Fasih</b> lebih besar <br/>(Sudah terupload, tapi lupa update rekapan manual)</span>
+                </div>
+                <div class="w-px h-8 bg-gray-200 hidden md:block"></div>
+                <div class="flex items-center gap-2">
+                    <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                    <span class="text-xs text-gray-600 font-medium">Data sudah sinkron 100%</span>
+                </div>
+            </div>
+
+            <!-- Table Section -->
+            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                <div class="px-6 py-5 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+                    <div>
+                        <h3 class="font-bold text-gray-900 text-lg tracking-tight">Rincian Komparasi Mikro</h3>
+                        <p class="text-xs text-gray-500 font-medium mt-1">Tingkat RT / SLS & Penugasan</p>
+                    </div>
+                    <span class="bg-gray-100 text-gray-600 text-xs font-bold px-3 py-1.5 rounded-lg" id="tableRowCountDisplay">0 Data</span>
+                </div>
+                <div class="overflow-x-auto max-h-[600px] overflow-y-auto">
+                    <table class="w-full text-left border-collapse relative">
+                        <thead class="sticky top-0 z-20">
+                            <tr>
+                                <th class="px-6 py-4 bg-gray-100 border-b border-gray-200 text-gray-600 uppercase text-[10px] font-extrabold tracking-widest" rowspan="2">Hierarki Wilayah & Petugas</th>
+                                <th class="px-4 py-2 text-center bg-orange-50 border-b border-l border-orange-100 text-orange-800 uppercase text-[10px] font-extrabold tracking-widest" colspan="3">Muatan Keluarga</th>
+                                <th class="px-4 py-2 text-center bg-blue-50 border-b border-l border-blue-100 text-blue-800 uppercase text-[10px] font-extrabold tracking-widest" colspan="3">Muatan Usaha</th>
+                            </tr>
+                            <tr>
+                                <th class="px-3 py-2 bg-orange-50/50 border-b border-l border-orange-100 text-center text-[10px] font-bold text-gray-500 uppercase">Progress</th>
+                                <th class="px-3 py-2 bg-orange-50/50 border-b border-orange-100 text-center text-[10px] font-bold text-gray-500 uppercase">Fasih</th>
+                                <th class="px-3 py-2 bg-orange-100/50 border-b border-orange-200 text-center text-[10px] font-bold text-gray-800 uppercase">Selisih</th>
+                                
+                                <th class="px-3 py-2 bg-blue-50/50 border-b border-l border-blue-100 text-center text-[10px] font-bold text-gray-500 uppercase">Progress</th>
+                                <th class="px-3 py-2 bg-blue-50/50 border-b border-blue-100 text-center text-[10px] font-bold text-gray-500 uppercase">Fasih</th>
+                                <th class="px-3 py-2 bg-blue-100/50 border-b border-blue-200 text-center text-[10px] font-bold text-gray-800 uppercase">Selisih</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody" class="divide-y divide-gray-100 text-sm bg-white">
+                            <tr>
+                                <td colspan="7" class="px-6 py-20 text-center text-gray-400 font-medium">
+                                    Memuat intelijen data...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // URL API SUDAH DIMASUKKAN
+        const GAS_URL = 'https://script.google.com/macros/s/AKfycbwZ5sciqTnm2UFf0puFf_fhrV1zzzAvfpH7WNyP7R0KJMh1-xLrJ43MMVTD-zGiqg/exec'; 
+        
+        let rawData = [];
+        let filteredData = [];
+        let myChart = null;
+
+        Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+        const ctx = document.getElementById('barChartComparison').getContext('2d');
+        myChart = new Chart(ctx, {
+            type: 'bar',
+            data: { labels: [], datasets: [] },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false }, tooltip: { mode: 'index', intersect: false, padding: 12, cornerRadius: 8 } },
+                scales: { 
+                    x: { grid: { display: false } },
+                    y: { border: { dash: [4, 4] }, grid: { color: '#f1f5f9' }, beginAtZero: true }
+                },
+                interaction: { mode: 'nearest', axis: 'x', intersect: false }
+            }
+        });
+
+        function fetchData() {
+            document.getElementById('appContainer').classList.add('is-loading');
+
+            fetch(GAS_URL)
+                .then(response => response.json())
+                .then(data => {
+                    rawData = data;
+                    populateDropdownsInit();
+                    applyFilters();
+                    document.getElementById('appContainer').classList.remove('is-loading');
+                })
+                .catch(error => {
+                    console.error('Error fetching data:', error);
+                    alert("Gagal menarik data dari server.");
+                    document.getElementById('appContainer').classList.remove('is-loading');
+                });
+        }
+
+        // --- CASCADING DROPDOWN LOGIC ---
+        function getUniqueSorted(arr) { return [...new Set(arr)].filter(Boolean).sort(); }
+
+        function populateDropdownsInit() {
+            const selectKec = document.getElementById('filterKecamatan');
+            selectKec.innerHTML = '<option value="ALL">Semua Kecamatan</option>';
+            getUniqueSorted(rawData.map(i => i.Kecamatan)).forEach(val => {
+                selectKec.add(new Option(val, val));
+            });
+
+            const selectPML = document.getElementById('filterPML');
+            selectPML.innerHTML = '<option value="ALL">Semua PML</option>';
+            getUniqueSorted(rawData.map(i => i.Nama_PML)).forEach(val => {
+                selectPML.add(new Option(val, val));
+            });
+        }
+
+        function onKecamatanChange() {
+            const kec = document.getElementById('filterKecamatan').value;
+            const selectDesa = document.getElementById('filterDesa');
+            const selectSLS = document.getElementById('filterSLS');
+
+            selectDesa.innerHTML = '<option value="ALL">Semua Desa</option>';
+            selectSLS.innerHTML = '<option value="ALL">Semua SLS</option>';
+            selectSLS.disabled = true;
+
+            if (kec === 'ALL') {
+                selectDesa.disabled = true;
+            } else {
+                selectDesa.disabled = false;
+                const desaList = getUniqueSorted(rawData.filter(i => i.Kecamatan === kec).map(i => i.Desa));
+                desaList.forEach(val => selectDesa.add(new Option(val, val)));
+            }
+            applyFilters();
+        }
+
+        function onDesaChange() {
+            const kec = document.getElementById('filterKecamatan').value;
+            const desa = document.getElementById('filterDesa').value;
+            const selectSLS = document.getElementById('filterSLS');
+
+            selectSLS.innerHTML = '<option value="ALL">Semua SLS</option>';
+
+            if (desa === 'ALL') {
+                selectSLS.disabled = true;
+            } else {
+                selectSLS.disabled = false;
+                const slsList = getUniqueSorted(rawData.filter(i => i.Kecamatan === kec && i.Desa === desa).map(i => i.SLS));
+                slsList.forEach(val => selectSLS.add(new Option(val, val)));
+            }
+            applyFilters();
+        }
+
+        // --- FILTER & RENDER LOGIC ---
+        function applyFilters() {
+            const kec = document.getElementById('filterKecamatan').value;
+            const desa = document.getElementById('filterDesa').value;
+            const sls = document.getElementById('filterSLS').value;
+            const pml = document.getElementById('filterPML').value;
+            const status = document.getElementById('filterStatus').value;
+
+            filteredData = rawData.filter(item => {
+                let mKec = (kec === 'ALL') || (item.Kecamatan === kec);
+                let mDesa = (desa === 'ALL') || (item.Desa === desa);
+                let mSls = (sls === 'ALL') || (item.SLS === sls);
+                let mPml = (pml === 'ALL') || (item.Nama_PML === pml);
+                
+                let isSelisih = (item.Manual_Keluarga - item.Fasih_Keluarga !== 0) || (item.Manual_Usaha - item.Fasih_Usaha !== 0);
+                
+                let mStatus = true;
+                if (status === 'SELISIH') mStatus = isSelisih;
+                if (status === 'SINKRON') mStatus = !isSelisih;
+
+                return mKec && mDesa && mSls && mPml && mStatus;
+            });
+
+            updateUI();
+        }
+
+        function updateUI() {
+            document.getElementById('tableRowCountDisplay').innerText = `${filteredData.length} SLS Ditampilkan`;
+            
+            let manKel = 0, fasKel = 0, manUsa = 0, fasUsa = 0;
+
+            filteredData.forEach(item => {
+                manKel += item.Manual_Keluarga;
+                fasKel += item.Fasih_Keluarga;
+                manUsa += item.Manual_Usaha;
+                fasUsa += item.Fasih_Usaha;
+            });
+
+            document.getElementById('kpiManualKel').innerText = manKel.toLocaleString();
+            document.getElementById('kpiFasihKel').innerText = fasKel.toLocaleString();
+            document.getElementById('kpiManualUsa').innerText = manUsa.toLocaleString();
+            document.getElementById('kpiFasihUsa').innerText = fasUsa.toLocaleString();
+            
+            let diffKel = Math.abs(manKel - fasKel);
+            document.getElementById('kpiDiffKel').innerText = diffKel.toLocaleString();
+
+            updateTable();
+            updateChart();
+        }
+
+        function updateTable() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            if (filteredData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="px-6 py-12 text-center text-gray-400 font-semibold">Tidak ada data ditemukan.</td></tr>';
+                return;
+            }
+
+            const checkIcon = '<svg class="w-5 h-5 mx-auto text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>';
+
+            filteredData.forEach(item => {
+                const dKel = item.Manual_Keluarga - item.Fasih_Keluarga;
+                const dUsa = item.Manual_Usaha - item.Fasih_Usaha;
+
+                // Pewarnaan Selisih
+                let stKel = 'text-gray-400'; let valKel = checkIcon;
+                if (dKel > 0) { stKel = 'bg-amber-50 text-amber-700 font-extrabold'; valKel = '+' + dKel; } 
+                else if (dKel < 0) { stKel = 'bg-red-50 text-red-600 font-extrabold'; valKel = dKel; }
+
+                let stUsa = 'text-gray-400'; let valUsa = checkIcon;
+                if (dUsa > 0) { stUsa = 'bg-amber-50 text-amber-700 font-extrabold'; valUsa = '+' + dUsa; } 
+                else if (dUsa < 0) { stUsa = 'bg-red-50 text-red-600 font-extrabold'; valUsa = dUsa; }
+
+                const pmlText = item.Nama_PML ? item.Nama_PML : '-';
+                const pclText = item.Nama_PCL ? item.Nama_PCL : '-';
+
+                const html = `
+                    <tr class="hover:bg-orange-50/30 transition-colors group border-b border-gray-50 last:border-0">
+                        <td class="px-6 py-4">
+                            <div class="font-extrabold text-gray-800">${item.Kecamatan}</div>
+                            <div class="text-xs text-gray-500 font-medium mt-1">
+                                ${item.Desa} <span class="mx-1 text-gray-300">|</span> 
+                                <span class="text-orange-600 font-bold bg-orange-100 px-1.5 py-0.5 rounded">${item.SLS}</span>
+                            </div>
+                            <div class="mt-2 pt-2 border-t border-gray-100/60 text-[10px] text-gray-400 flex flex-wrap gap-2">
+                                <span>PML: <strong class="text-gray-600">${pmlText}</strong></span>
+                                <span class="text-gray-300">&bull;</span>
+                                <span>PCL: <strong class="text-gray-600">${pclText}</strong></span>
+                            </div>
+                        </td>
+                        <td class="px-3 py-4 text-center font-semibold border-l border-gray-100">${item.Manual_Keluarga}</td>
+                        <td class="px-3 py-4 text-center font-semibold bg-gray-50/50">${item.Fasih_Keluarga}</td>
+                        <td class="px-3 py-4 text-center border-r border-gray-100 ${stKel}">${valKel}</td>
+                        
+                        <td class="px-3 py-4 text-center font-semibold">${item.Manual_Usaha}</td>
+                        <td class="px-3 py-4 text-center font-semibold bg-gray-50/50">${item.Fasih_Usaha}</td>
+                        <td class="px-3 py-4 text-center ${stUsa}">${valUsa}</td>
+                    </tr>
+                `;
+                tbody.insertAdjacentHTML('beforeend', html);
+            });
+        }
+
+        function updateChart() {
+            const kec = document.getElementById('filterKecamatan').value;
+            const desa = document.getElementById('filterDesa').value;
+            
+            let groupKey = 'Kecamatan';
+            let subtitle = 'Agregasi per Kecamatan';
+            
+            if (kec !== 'ALL' && desa === 'ALL') {
+                groupKey = 'Desa';
+                subtitle = `Komparasi antar Desa di Kec. ${kec}`;
+            } else if (kec !== 'ALL' && desa !== 'ALL') {
+                groupKey = 'SLS';
+                subtitle = `Komparasi antar SLS di Desa ${desa}`;
+            }
+
+            document.getElementById('chartSubtitle').innerText = subtitle;
+
+            const grouped = {};
+            filteredData.forEach(item => {
+                const key = item[groupKey] || 'Unknown';
+                if (!grouped[key]) grouped[key] = { manKel: 0, fasKel: 0 };
+                grouped[key].manKel += item.Manual_Keluarga;
+                grouped[key].fasKel += item.Fasih_Keluarga;
+            });
+
+            const labels = Object.keys(grouped);
+            const dataManKel = labels.map(l => grouped[l].manKel);
+            const dataFasKel = labels.map(l => grouped[l].fasKel);
+
+            myChart.data = {
+                labels: labels,
+                datasets: [
+                    { label: 'Progress (Manual)', data: dataManKel, backgroundColor: '#f97316', borderRadius: 4, barPercentage: 0.8 },
+                    { label: 'Server (Fasih)', data: dataFasKel, backgroundColor: '#2563eb', borderRadius: 4, barPercentage: 0.8 }
+                ]
+            };
+            myChart.update();
+        }
+
+        // Auto fetch
+        fetchData();
+        setInterval(fetchData, 7200000);
+    </script>
+</body>
+</html>
